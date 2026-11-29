@@ -20,11 +20,12 @@ test('サブディレクトリの静的ファイルだけをキャッシュ対�
     keys: async () => [],
   };
   const code = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  vm.runInNewContext(code, { self, caches, URL, Set, fetch: async () => 'network' });
+  vm.runInNewContext(code, { self, caches, URL, Request, Set, fetch: async () => 'network' });
   let install;
   listeners.install({ waitUntil(promise) { install = promise; } });
   await install;
-  assert.ok(added.includes('./js/app.js'));
+  assert.ok(added.some(request => request.url === 'https://example.github.io/kinmuhyou/js/app.js'));
+  assert.ok(added.every(request => request.cache === 'reload'));
   assert.equal(skipped, true);
   let activate;
   listeners.activate({ waitUntil(promise) { activate = promise; } });
