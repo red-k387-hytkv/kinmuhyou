@@ -6,13 +6,18 @@ import vm from 'node:vm';
 test('サブディレクトリの静的ファイルだけをキャッシュ対象にする', async () => {
   const listeners = {};
   const added = [];
+  let skipped = false;
+  let claimed = false;
   const self = {
     registration: { scope: 'https://example.github.io/kinmuhyou/' },
     addEventListener(name, callback) { listeners[name] = callback; },
+    skipWaiting: async () => { skipped = true; },
+    clients: { claim: async () => { claimed = true; } },
   };
   const caches = {
     open: async () => ({ addAll: async files => { added.push(...files); } }),
     match: async () => 'cached',
+    keys: async () => [],
   };
   const code = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
   vm.runInNewContext(code, { self, caches, URL, Set, fetch: async () => 'network' });
@@ -20,6 +25,11 @@ test('サブディレクトリの静的ファイルだけをキャッシュ対�
   listeners.install({ waitUntil(promise) { install = promise; } });
   await install;
   assert.ok(added.includes('./js/app.js'));
+  assert.equal(skipped, true);
+  let activate;
+  listeners.activate({ waitUntil(promise) { activate = promise; } });
+  await activate;
+  assert.equal(claimed, true);
   let response;
   listeners.fetch({ request: { method: 'GET', url: 'https://example.github.io/kinmuhyou/js/app.js' }, respondWith(promise) { response = promise; } });
   assert.equal(await response, 'cached');

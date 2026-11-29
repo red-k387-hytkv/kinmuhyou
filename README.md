@@ -32,8 +32,8 @@ python -m http.server 8000
 1. Supabaseで新規プロジェクトを作成します。
 2. SQL Editorで `supabase/schema.sql` の内容を実行します。このSQLは新規プロジェクト用で、既存テーブルへの移行スクリプトではありません。
 3. Authentication → Users から個人用のメール・パスワードのユーザーを作成します。メール確認が必要な設定の場合は確認を完了してください。公開サインアップが不要な場合はAuthenticationの設定で無効にしてください。
-4. プロジェクトURLと **publishable key** または旧 **anon key** をSupabaseのConnect / API Keys画面から確認します。
-5. アプリのログイン画面で「Supabase接続設定」を開き、URLと公開用キーを入力して保存します。その後、作成したユーザーでログインします。接続設定はブラウザーごとに必要です。
+4. この公開版には接続先と公開可能なpublishable keyが設定済みです。作成したユーザーでログインしてください。
+5. 別のSupabaseプロジェクトを使う場合はConnect / API Keys画面でURLと **publishable key** または旧 **anon key** を確認し、ログイン画面の「Supabase接続設定」で変更します。変更はブラウザーごとに必要です。
 
 接続情報とログイン状態はブラウザー内に保存されます。**service_roleキー、secretキー、パスワードをソースコードやGitに保存しないでください。** 公開用キーはアクセス制御の代わりではありません。必ずSQLのRLSを有効にし、実環境でも別ユーザーからアクセスできないことを確認してください。
 

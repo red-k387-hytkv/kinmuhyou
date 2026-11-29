@@ -1,8 +1,12 @@
 const CONFIG_KEY = 'kinmuhyou.supabase';
+const DEFAULT_CONFIG = {
+  url: 'https://zbrynbqaulxysnjicenb.supabase.co',
+  key: 'sb_publishable_zZWaxwSnaT9iACS0v0Txxw_aCttgSLz',
+};
 
 export function readConfig() {
   try {
-    return JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null');
+    return JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null') || DEFAULT_CONFIG;
   } catch {
     throw new Error('保存されたSupabase接続設定を読み取れません。再設定してください。');
   }

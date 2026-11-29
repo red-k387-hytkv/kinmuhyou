@@ -73,3 +73,6 @@ create policy "own settings" on public.user_settings for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "own monthly settings" on public.monthly_settings for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.work_records, public.user_settings, public.monthly_settings to authenticated;
