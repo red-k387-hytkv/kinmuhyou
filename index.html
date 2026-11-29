@@ -1,18 +1,112 @@
 <!doctype html>
 <html lang="ja">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7fb">
-    <title>kinmuhyou</title>
-    <link rel="stylesheet" href="styles.css">
-  </head>
-  <body>
-    <main class="welcome">
-      <div class="welcome__mark" aria-hidden="true">K</div>
-      <p class="welcome__eyebrow">WEB APPLICATION</p>
-      <h1>kinmuhyou</h1>
-      <p class="welcome__message">新しいプロジェクトを始めましょう。</p>
-    </main>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183c68">
+  <meta name="description" content="毎日の勤務時間を記録し、勤務表を出力します。">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/style.css">
+  <title>勤務表管理</title>
+  <script defer src="./vendor/supabase.js"></script>
+  <script defer src="./vendor/jszip.min.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner"><a class="brand" href="./"><span class="brand-icon">勤</span> 勤務表管理</a><button type="button" class="button subtle" id="logout" hidden>ログアウト</button></div></header>
+  <main class="shell">
+    <div id="offline" class="notice warning" hidden>オフラインです。保存・更新・削除はできません。</div>
+    <div id="message" class="notice" role="status" aria-live="polite" hidden></div>
+    <div id="loading" class="loading" role="status" hidden>通信中です…</div>
+
+    <section id="login-view" class="panel narrow" hidden>
+      <p class="eyebrow">WELCOME BACK</p><h1>ログイン</h1>
+      <p class="muted">勤務記録をスマートフォンとPCで共有します。</p>
+      <details id="connection"><summary>Supabase接続設定</summary>
+        <p class="hint">プロジェクトURLと公開用キーをこのブラウザーに保存します。秘密キーは使用しないでください。</p>
+        <form id="connection-form" class="form">
+          <label>プロジェクトURL<input name="url" type="url" required placeholder="https://xxxxx.supabase.co"></label>
+          <label>Publishable / anonキー<input name="key" type="text" required autocomplete="off"></label>
+          <button class="button secondary" type="submit">接続設定を保存</button>
+        </form>
+      </details>
+      <form id="login-form" class="form">
+        <label>メールアドレス<input name="email" type="email" autocomplete="username" required></label>
+        <label>パスワード<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="button primary" type="submit">ログイン</button>
+      </form>
+    </section>
+
+    <section id="dashboard-view" hidden>
+      <div class="heading-row"><div><p class="eyebrow">WORK LOG</p><h1>月間勤務表</h1></div><button id="open-settings" type="button" class="button secondary">設定</button></div>
+      <div class="month-nav"><button id="prev-month" class="icon-button" type="button" aria-label="前月">‹</button><h2 id="month-label"></h2><button id="next-month" class="icon-button" type="button" aria-label="翌月">›</button></div>
+      <div class="stats">
+        <div class="stat featured"><span>合計勤務時間</span><strong id="total"></strong></div>
+        <div class="stat"><span>勤務日数</span><strong id="days"></strong></div>
+        <div class="stat"><span>月間目標</span><strong id="target"></strong></div>
+        <div class="stat"><span>目標まで</span><strong id="remaining"></strong></div>
+      </div>
+      <div class="panel calendar-panel">
+        <div class="section-heading"><h2>勤務カレンダー</h2><span class="muted">日付をタップして編集</span></div>
+        <div id="calendar" class="calendar"></div>
+        <div class="legend"><span><i class="dot dot-work"></i>勤務</span><span><i class="dot dot-off"></i>休み</span><span><i class="dot dot-empty"></i>未登録</span><span class="holiday-text">■ 祝日・日曜</span><span class="saturday-text">■ 土曜</span></div>
+      </div>
+      <div class="action-row"><button id="today" class="button primary" type="button">今日の勤務を登録</button><button id="open-export" class="button secondary" type="button">Excel出力</button></div>
+      <form id="monthly-form" class="panel form">
+        <label>月間備考<textarea name="remarks" rows="3" placeholder="提出用の月間備考"></textarea></label>
+        <button class="button secondary" type="submit">月間備考を保存</button>
+      </form>
+    </section>
+
+    <section id="record-view" class="panel narrow" hidden>
+      <div class="heading-row"><div><p class="eyebrow">DAILY RECORD</p><h1>勤務時間</h1></div><button class="button subtle back" type="button">戻る</button></div>
+      <form id="record-form" class="form">
+        <label>勤務日<input name="work_date" type="date" readonly required></label>
+        <label>勤務区分<select name="status"><option value="work">勤務</option><option value="off">休み</option></select></label>
+        <div id="work-fields" class="form">
+          <label>出勤時間<input name="start_time" type="time" required></label>
+          <label>退社時間<input name="end_time" type="time" required></label>
+          <div class="quick-label">退社時間を選択</div><div class="quick" id="end-quick"></div>
+          <label>休憩時間（分）<input name="break_minutes" type="number" min="0" max="1439" step="1" required inputmode="numeric"></label>
+          <div class="quick-label">休憩時間を選択</div><div class="quick" id="break-quick"></div>
+          <div class="calculated">実働時間 <strong id="calculated">—</strong></div>
+        </div>
+        <label>作業内容・特記事項<textarea name="remarks" rows="4"></textarea></label>
+        <button class="button primary" type="submit">保存する</button>
+        <button id="delete-record" class="button danger" type="button" hidden>この記録を削除</button>
+      </form>
+    </section>
+
+    <section id="settings-view" class="panel narrow" hidden>
+      <div class="heading-row"><div><p class="eyebrow">PREFERENCES</p><h1>設定</h1></div><button class="button subtle back" type="button">戻る</button></div>
+      <form id="settings-form" class="form">
+        <label>お客様名<input name="customer_name" type="text"></label>
+        <label>プロジェクト名<input name="project_name" type="text"></label>
+        <label>作業場所<input name="work_location" type="text"></label>
+        <p class="hint">作業場所のExcel書き込み先は確認できなかったため、出力時は変更しません。</p>
+        <label>作業者名<input name="worker_name" type="text"></label>
+        <label>デフォルト出勤時間<input name="default_start_time" type="time" required></label>
+        <label>デフォルト退社時間<input name="default_end_time" type="time" required></label>
+        <label>デフォルト休憩時間（分）<input name="default_break_minutes" type="number" min="0" max="1439" step="1" required inputmode="numeric"></label>
+        <label>月間目標勤務時間（時間）<input name="target_hours" type="number" min="0" max="10000" step="any" required inputmode="decimal"></label>
+        <p class="hint">目標時間は分単位で設定してください（例: 140.5時間＝140時間30分）。</p>
+        <button class="button primary" type="submit">設定を保存</button>
+      </form>
+    </section>
+
+    <section id="export-view" class="panel narrow" hidden>
+      <div class="heading-row"><div><p class="eyebrow">EXPORT</p><h1>Excel出力</h1></div><button class="button subtle back" type="button">戻る</button></div>
+      <p class="muted">テンプレートはこのブラウザー内に保存され、サーバーには送信されません。</p>
+      <div class="form">
+        <label>テンプレート（.xlsx）<input id="template-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+        <p id="template-name" class="hint">テンプレートが未設定です。</p>
+        <label>実績シート<select id="template-sheet"></select></label>
+        <button id="remove-template" class="button danger" type="button">テンプレートを削除</button>
+        <button id="download" class="button primary" type="button">対象月のExcelをダウンロード</button>
+      </div>
+    </section>
+  </main>
+</body>
 </html>

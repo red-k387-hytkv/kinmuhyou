@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.xlsx
+*.xlsm
+*.xls
+firebase-debug.log
+.firebase/

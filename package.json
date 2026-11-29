@@ -1,0 +1,15 @@
+{
+  "name": "kinmuhyou",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:integration": "node --test tests/integration/*.test.js"
+  },
+  "devDependencies": {
+    "@holiday-jp/holiday_jp": "2.5.2",
+    "@supabase/supabase-js": "2.119.2",
+    "@xmldom/xmldom": "0.9.12",
+    "jszip": "3.10.2"
+  }
+}
